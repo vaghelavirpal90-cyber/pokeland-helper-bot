@@ -7,7 +7,9 @@ assert.deepEqual(
 );
 assert.equal(parseDiscordMessageUrl("https://example.com/channels/12345678901234567/22345678901234567/32345678901234567"), null);
 assert.equal(parseDiscordMessageUrl("https://discord.com/channels/@me/22345678901234567/32345678901234567"), null);
-assert.equal(isAllowedReviewChannel("general-chat"), true);
-assert.equal(isAllowedReviewChannel("pokeland-chat"), true);
-assert.equal(isAllowedReviewChannel("random"), false);
+assert.equal(isAllowedReviewChannel("1556520409267183616", "General"), true);
+assert.equal(isAllowedReviewChannel("1543303625994928219", "Tips tricks game ka"), true);
+assert.equal(isAllowedReviewChannel("1546169052043546774", "Guide channel"), true);
+assert.equal(isAllowedReviewChannel("999999999999999999", "general-chat"), true);
+assert.equal(isAllowedReviewChannel("999999999999999999", "random"), false);
 console.log("Single-message review tests passed.");
