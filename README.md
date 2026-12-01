@@ -63,4 +63,6 @@ Each entry must include:
 
 Use `unverified` or `needs-review` until a human has checked the details and source. Only verified entries appear in `/knowledge-search` and AI context.
 
-Run `npm run chat-review:check` to test the single-message link validator. `/review-chat-message` requires the bot to have View Channel and Read Message History in the two approved channels. It fetches only the exact message URL supplied by an admin; it does not search or bulk-read chat history.\n\nRun `npm run knowledge:check` to validate the database, or `npm run knowledge:search -- "Xerneas build"` to search it locally. The database is stored in Git so it persists between temporary GitHub Actions runs.
+Run `npm run chat-review:check` to test the single-message link validator. `/review-chat-message` requires the bot to have View Channel and Read Message History in the two approved channels. It fetches only the exact message URL supplied by an admin; it does not search or bulk-read chat history.
+
+Run `npm run knowledge:check` to validate the database, or `npm run knowledge:search -- "Xerneas build"` to search it locally. The database is stored in Git so it persists between temporary GitHub Actions runs.
