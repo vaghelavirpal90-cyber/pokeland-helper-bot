@@ -1,0 +1,29 @@
+name: Knowledge Database Check
+
+on:
+  push:
+    paths:
+      - "data/knowledge.json"
+      - "src/knowledge.js"
+      - "scripts/check-knowledge.js"
+      - "index.js"
+      - "package.json"
+      - ".github/workflows/knowledge-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm run knowledge:check
+      - run: node --check index.js
+      - run: node --check src/knowledge.js
