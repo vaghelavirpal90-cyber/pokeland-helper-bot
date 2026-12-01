@@ -27,6 +27,7 @@ const reminderWebhook = reminderWebhookUrl ? new WebhookClient({ url: reminderWe
 const welcomeWebhook = welcomeWebhookUrl ? new WebhookClient({ url: welcomeWebhookUrl }) : null;
 const serverRolesChannelId = process.env.SERVER_ROLES_CHANNEL_ID || "1551503585496399872";
 const tipsSourceForumId = process.env.TIPS_SOURCE_FORUM_ID || "1543303625994928219";
+const knowledgeReviewChannelId = process.env.KNOWLEDGE_REVIEW_CHANNEL_ID || "";
 const WEBSITE_URL = process.env.POKELAND_WEBSITE_URL || "https://pokeland-helper-3sm.pages.dev/";
 const HKT = "Asia/Hong_Kong";
 const REMINDER_CHECK_MS = 30000;
@@ -79,7 +80,21 @@ const commands = [
       { name: "Pokeland Legends", value: "legends" },
       { name: "Pokeland World", value: "world" },
       { name: "Shared / Both", value: "shared" }
+    )),
+  new SlashCommandBuilder()
+    .setName("knowledge-submit")
+    .setDescription("Submit a Pokeland guide or build for admin review")
+    .addStringOption(option => option.setName("game").setDescription("Which game is this for?").setRequired(true).addChoices(
+      { name: "Pokeland Legends", value: "legends" },
+      { name: "Pokeland World", value: "world" },
+      { name: "Shared / Both", value: "shared" }
     ))
+    .addStringOption(option => option.setName("category").setDescription("Example: Pokémon Build, Gear, Team, Strategy, Event").setRequired(true).setMaxLength(60))
+    .addStringOption(option => option.setName("title").setDescription("Short guide title").setRequired(true).setMaxLength(180))
+    .addStringOption(option => option.setName("details").setDescription("Explain the guide/build. Add relevant skills, gear, and conditions.").setRequired(true).setMaxLength(3500))
+    .addStringOption(option => option.setName("source_url").setDescription("Link to the original post, guide, or video").setRequired(true).setMaxLength(500))
+    .addStringOption(option => option.setName("version").setDescription("Game version/update, if known").setMaxLength(80))
+    .addStringOption(option => option.setName("tags").setDescription("Comma-separated Pokémon or topic keywords").setMaxLength(200))
 ].map(command => command.toJSON());
 
 const rest = new REST({ version: "10" }).setToken(token);
@@ -499,6 +514,7 @@ client.on("interactionCreate", async interaction => {
         { name: "🛰️ /timers", value: "Check upcoming server opening timers.", inline: true },
         { name: "🤖 /ask", value: "Chat with the AI assistant.", inline: true },
         { name: "📚 /knowledge-search", value: "Search verified Pokeland guides and builds.", inline: true },
+        { name: "📝 /knowledge-submit", value: "Submit a guide/build for admin review.", inline: true },
         { name: "🏓 /ping", value: "Check whether the bot is online.", inline: true },
         { name: "📝 /tip", value: "Admins can publish a neat tip/guide embed.", inline: true },
         { name: "🎨 /serverroles", value: "Admins can post server and name-colour role panels.", inline: true },
@@ -611,6 +627,65 @@ client.on("interactionCreate", async interaction => {
     } catch (error) {
       console.error("/organize-tips failed:", error.stack || error.message);
       await interaction.editReply("Couldn't finish organizing the forum. Check that I have Manage Channels, View Channel, Read Message History, Send Messages, Embed Links, and Create Public Threads permissions. Originals were not deleted.");
+    }
+    return;
+  }
+
+  if (interaction.commandName === "knowledge-submit") {
+    const game = interaction.options.getString("game", true);
+    const category = interaction.options.getString("category", true).trim();
+    const title = interaction.options.getString("title", true).trim();
+    const details = interaction.options.getString("details", true).trim();
+    const sourceUrl = interaction.options.getString("source_url", true).trim();
+    const version = interaction.options.getString("version")?.trim() || "Not specified";
+    const tags = (interaction.options.getString("tags") || "").split(",").map(tag => tag.trim()).filter(Boolean).slice(0, 12);
+
+    let parsedSource;
+    try {
+      parsedSource = new URL(sourceUrl);
+      if (!["http:", "https:"].includes(parsedSource.protocol)) throw new Error("Unsupported URL protocol");
+    } catch {
+      await interaction.reply({ content: "Please provide a valid public http:// or https:// source link.", ephemeral: true });
+      return;
+    }
+
+    if (!knowledgeReviewChannelId) {
+      await interaction.reply({ content: "Knowledge submissions are not configured yet. Ask the server owner to set KNOWLEDGE_REVIEW_CHANNEL_ID.", ephemeral: true });
+      return;
+    }
+
+    await interaction.deferReply({ ephemeral: true });
+    try {
+      const reviewChannel = await client.channels.fetch(knowledgeReviewChannelId);
+      if (!reviewChannel || reviewChannel.guildId !== interaction.guildId || !reviewChannel.isTextBased() || !reviewChannel.isSendable()) {
+        await interaction.editReply("The configured knowledge review channel is unavailable or is not a sendable text channel in this server. Ask an admin to check KNOWLEDGE_REVIEW_CHANNEL_ID and bot permissions.");
+        return;
+      }
+
+      const embed = new EmbedBuilder()
+        .setColor(0xf0ad4e)
+        .setTitle("🕓 Knowledge submission — Pending review")
+        .setDescription(details.slice(0, 3500))
+        .addFields(
+          { name: "Game", value: game === "world" ? "Pokeland World" : game === "legends" ? "Pokeland Legends" : "Shared / Both", inline: true },
+          { name: "Category", value: category, inline: true },
+          { name: "Version", value: version, inline: true },
+          { name: "Source", value: sourceUrl.slice(0, 1024), inline: false },
+          { name: "Tags", value: tags.length ? tags.join(", ").slice(0, 500) : "None supplied", inline: false },
+          { name: "Submitted by", value: `${interaction.user.tag} (ID: ${interaction.user.id})`, inline: false }
+        )
+        .setFooter({ text: "Not verified • This submission is not used by AI until an admin approves it." })
+        .setTimestamp();
+
+      await reviewChannel.send({
+        content: `**New knowledge submission:** ${title}`,
+        embeds: [embed],
+        allowedMentions: { parse: [] }
+      });
+      await interaction.editReply("✅ Your guide was sent to the admin review queue. It will not appear in AI answers until it has been checked and approved.");
+    } catch (error) {
+      console.error("/knowledge-submit failed:", error.stack || error.message);
+      await interaction.editReply("I couldn't send your submission to the review channel. Please tell an admin to check the bot's channel permissions.");
     }
     return;
   }
