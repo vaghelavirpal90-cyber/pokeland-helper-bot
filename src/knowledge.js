@@ -34,7 +34,7 @@ function loadKnowledge() {
 
 function normalize(value) {
   return String(value || "").toLowerCase().normalize("NFKD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
@@ -49,7 +49,7 @@ function inferGame(query) {
 }
 
 function searchKnowledge(query, options = {}) {
-  const tokens = normalize(query).split(/\\s+/).filter(token => token.length > 1);
+  const tokens = normalize(query).split(/\s+/).filter(token => token.length > 1);
   if (!tokens.length) return [];
   const requestedGame = options.game || null;
   if (requestedGame && !VALID_GAMES.has(requestedGame)) throw new Error("Invalid game filter.");
