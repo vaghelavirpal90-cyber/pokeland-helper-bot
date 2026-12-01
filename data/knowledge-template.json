@@ -1,0 +1,18 @@
+[
+  {
+    "id": "unique-entry-id",
+    "game": "world",
+    "category": "pokemon-build",
+    "title": "Pokémon name — build topic",
+    "content": "Write the checked build details here. Include skills, abilities, gear, team context, and limitations where relevant.",
+    "tags": ["pokemon-name", "build", "gear"],
+    "version": "game version or update name",
+    "sourceType": "discord-message-or-thread",
+    "sourceTitle": "Original post or guide title",
+    "sourceUrl": "https://discord.com/channels/SERVER_ID/CHANNEL_OR_THREAD_ID",
+    "status": "needs-review",
+    "createdAt": "2026-12-01",
+    "updatedAt": "2026-12-01",
+    "verifiedAt": ""
+  }
+]
