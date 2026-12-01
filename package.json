@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node index.js",
     "knowledge:search": "node scripts/search-knowledge.js",
-    "knowledge:check": "node scripts/check-knowledge.js"
+    "knowledge:check": "node scripts/check-knowledge.js",
+    "chat-review:check": "node scripts/check-chat-message-review.js"
   },
   "dependencies": {
     "discord.js": "^14.21.0"
