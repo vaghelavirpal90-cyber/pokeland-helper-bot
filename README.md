@@ -12,6 +12,7 @@ A Discord bot for the Pokeland Helper community.
 - `/organize-tips` — server managers can create a Pokeland Knowledge Hub and copy existing posts from a selected forum into topic-based forums. Original posts remain untouched.
 - `/knowledge-search` — search verified Pokeland Legends, Pokeland World, and shared knowledge entries.
 - `/knowledge-submit` — any server member can submit a guide/build to the configured admin review channel. Submissions remain pending and are not used by AI until verified and added to the database.
+- `/review-chat-message` — server managers can review one specific linked message from `#general-chat` or `#pokeland-chat`; it does not scan channel history, save the message, or add it to AI knowledge.
 - `/serverroles` — admins can publish the server and name-colour reaction-role panels.
 - Optional welcome message when a member joins (requires `WELCOME_CHANNEL_ID`).
 
@@ -62,4 +63,4 @@ Each entry must include:
 
 Use `unverified` or `needs-review` until a human has checked the details and source. Only verified entries appear in `/knowledge-search` and AI context.
 
-Run `npm run knowledge:check` to validate the database, or `npm run knowledge:search -- "Xerneas build"` to search it locally. The database is stored in Git so it persists between temporary GitHub Actions runs.
+Run `npm run chat-review:check` to test the single-message link validator. `/review-chat-message` requires the bot to have View Channel and Read Message History in the two approved channels. It fetches only the exact message URL supplied by an admin; it does not search or bulk-read chat history.\n\nRun `npm run knowledge:check` to validate the database, or `npm run knowledge:search -- "Xerneas build"` to search it locally. The database is stored in Git so it persists between temporary GitHub Actions runs.
