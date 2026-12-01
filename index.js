@@ -1,4 +1,5 @@
 const { searchKnowledge, inferGame } = require("./src/knowledge");
+const { parseDiscordMessageUrl, isAllowedReviewChannel } = require("./src/chat-message-review");
 
 const {
   Client,
@@ -81,6 +82,11 @@ const commands = [
       { name: "Pokeland World", value: "world" },
       { name: "Shared / Both", value: "shared" }
     )),
+  new SlashCommandBuilder()
+    .setName("review-chat-message")
+    .setDescription("Review one specific message from an approved Pokeland chat channel")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .addStringOption(option => option.setName("message_url").setDescription("Link to one message in #general-chat or #pokeland-chat").setRequired(true).setMaxLength(500)),
   new SlashCommandBuilder()
     .setName("knowledge-submit")
     .setDescription("Submit a Pokeland guide or build for admin review")
@@ -439,7 +445,6 @@ client.once("ready", async () => {
 
 client.on("interactionCreate", async interaction => {
   if (!interaction.isChatInputCommand()) return;
-  if (!interaction.isChatInputCommand()) return;
 
   if (interaction.commandName === "ask") {
     const question = interaction.options.getString("question", true).trim();
@@ -514,9 +519,9 @@ client.on("interactionCreate", async interaction => {
         { name: "🛰️ /timers", value: "Check upcoming server opening timers.", inline: true },
         { name: "🤖 /ask", value: "Chat with the AI assistant.", inline: true },
         { name: "📚 /knowledge-search", value: "Search verified Pokeland guides and builds.", inline: true },
+        { name: "🔎 /review-chat-message", value: "Admins can review one linked message from approved chat channels.", inline: true },
         { name: "📝 /knowledge-submit", value: "Submit a guide/build for admin review.", inline: true },
         { name: "🏓 /ping", value: "Check whether the bot is online.", inline: true },
-        { name: "📝 /tip", value: "Admins can publish a neat tip/guide embed.", inline: true },
         { name: "🎨 /serverroles", value: "Admins can post server and name-colour role panels.", inline: true },
         { name: "🌐 Pokeland Helper", value: WEBSITE_URL, inline: false }
       )
@@ -627,6 +632,62 @@ client.on("interactionCreate", async interaction => {
     } catch (error) {
       console.error("/organize-tips failed:", error.stack || error.message);
       await interaction.editReply("Couldn't finish organizing the forum. Check that I have Manage Channels, View Channel, Read Message History, Send Messages, Embed Links, and Create Public Threads permissions. Originals were not deleted.");
+    }
+    return;
+  }
+
+  if (interaction.commandName === "review-chat-message") {
+    if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
+      await interaction.reply({ content: "Only server managers can review chat messages.", ephemeral: true });
+      return;
+    }
+
+    const messageUrl = interaction.options.getString("message_url", true).trim();
+    const parsed = parseDiscordMessageUrl(messageUrl);
+    if (!parsed || parsed.guildId !== interaction.guildId) {
+      await interaction.reply({ content: "Please provide a valid message link from this server.", ephemeral: true });
+      return;
+    }
+
+    await interaction.deferReply({ ephemeral: true });
+    try {
+      const channel = await client.channels.fetch(parsed.channelId);
+      if (!channel || channel.guildId !== interaction.guildId || !isAllowedReviewChannel(channel.name) || !channel.isTextBased() || !channel.messages) {
+        await interaction.editReply("Only one specific message from #general-chat or #pokeland-chat can be reviewed.");
+        return;
+      }
+
+      const sourceMessage = await channel.messages.fetch(parsed.messageId);
+      const content = (sourceMessage.content || "").trim();
+      const attachmentLinks = [...sourceMessage.attachments.values()].map(item => item.url);
+      if (!content && attachmentLinks.length === 0) {
+        await interaction.editReply("That message has no readable text or attachments to review.");
+        return;
+      }
+
+      const description = content
+        ? content.slice(0, 3900)
+        : "*(No text in the original message.)*";
+      const embed = new EmbedBuilder()
+        .setColor(0xf0ad4e)
+        .setTitle("🔎 Single-message knowledge review")
+        .setDescription(description)
+        .addFields(
+          { name: "Channel", value: `#${channel.name}`, inline: true },
+          { name: "Author", value: sourceMessage.author.tag.slice(0, 200), inline: true },
+          { name: "Posted", value: `<t:${Math.floor(sourceMessage.createdTimestamp / 1000)}:f>`, inline: true },
+          { name: "Original message", value: `[Open source message](${sourceMessage.url})`, inline: false }
+        )
+        .setFooter({ text: "Review only • Not saved to the knowledge database or used for AI training" })
+        .setTimestamp(sourceMessage.createdAt);
+
+      if (attachmentLinks.length) {
+        embed.addFields({ name: "Attachments", value: attachmentLinks.slice(0, 5).map(url => url.slice(0, 300)).join("\n").slice(0, 1000) });
+      }
+      await interaction.editReply({ embeds: [embed] });
+    } catch (error) {
+      console.error("/review-chat-message failed:", error.message);
+      await interaction.editReply("I couldn't retrieve that message. Check that the bot can view the channel and read message history.");
     }
     return;
   }
