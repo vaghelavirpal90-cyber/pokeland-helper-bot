@@ -11,6 +11,7 @@ A Discord bot for the Pokeland Helper community.
 - `/help` — show a clean, private command guide and community link.
 - `/organize-tips` — server managers can create a Pokeland Knowledge Hub and copy existing posts from a selected forum into topic-based forums. Original posts remain untouched.
 - `/knowledge-search` — search verified Pokeland Legends, Pokeland World, and shared knowledge entries.
+- `/knowledge-submit` — any server member can submit a guide/build to the configured admin review channel. Submissions remain pending and are not used by AI until verified and added to the database.
 - `/serverroles` — admins can publish the server and name-colour reaction-role panels.
 - Optional welcome message when a member joins (requires `WELCOME_CHANNEL_ID`).
 
@@ -28,6 +29,7 @@ Set these in your host's Environment Variables / Secrets section:
 - `REMINDER_WEBHOOK_URL` — optional Discord webhook URL for automatic event reminders; takes priority over `EVENTS_CHANNEL_ID`.
 - `SERVER_ROLES_CHANNEL_ID` — optional channel ID for reaction-role panels.
 - `POKELAND_WEBSITE_URL` — optional; defaults to `https://pokeland-helper-3sm.pages.dev/`.
+- `KNOWLEDGE_REVIEW_CHANNEL_ID` — required to enable `/knowledge-submit`; ID of a private staff review channel in the same server. Give the bot View Channel, Send Messages, and Embed Links permissions there.
 - `GROQ_API_KEY` — optional Groq API key; used as the primary AI provider.
 - `GEMINI_API_KEY` — optional Google Gemini API key; used if Groq is unavailable or rate-limited.
 - `GROQ_MODEL` / `GEMINI_MODEL` — optional model overrides; defaults are `openai/gpt-oss-120b` and `gemini-2.5-flash`.
