@@ -10,6 +10,7 @@ A Discord bot for the Pokeland Helper community.
 - `/timers` — fetch the website's server reference and calculate upcoming weekly server openings.
 - `/help` — show a clean, private command guide and community link.
 - `/organize-tips` — server managers can create a Pokeland Knowledge Hub and copy existing posts from a selected forum into topic-based forums. Original posts remain untouched.
+- `/knowledge-search` — search verified Pokeland Legends, Pokeland World, and shared knowledge entries.
 - `/serverroles` — admins can publish the server and name-colour reaction-role panels.
 - Optional welcome message when a member joins (requires `WELCOME_CHANNEL_ID`).
 
@@ -46,3 +47,17 @@ Times are shown in Hong Kong time (HKT, UTC+8), matching the website's server-ti
 5. In your server, try `/ping`, `/events`, `/timers`, and `/ask`.
 
 Never commit your bot token to GitHub. Store it only as a secret/environment variable on your hosting provider.
+
+
+## Verified knowledge database
+
+The curated database lives in `data/knowledge.json`. Add entries only when you have permission to use the material and can preserve its source. Do not bulk-import Discord history or treat server rules as Discord platform approval for AI training.
+
+Each entry must include:
+- `id`, `game` (`legends`, `world`, or `shared`), `category`, `title`, `content`
+- `tags` (array), `sourceType`, `sourceUrl`, `status`
+- For `verified` entries, `verifiedAt` in YYYY-MM-DD format
+
+Use `unverified` or `needs-review` until a human has checked the details and source. Only verified entries appear in `/knowledge-search` and AI context.
+
+Run `npm run knowledge:check` to validate the database, or `npm run knowledge:search -- "Xerneas build"` to search it locally. The database is stored in Git so it persists between temporary GitHub Actions runs.
