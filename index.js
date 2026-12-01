@@ -86,7 +86,7 @@ const commands = [
     .setName("review-chat-message")
     .setDescription("Review one specific message from an approved Pokeland chat channel")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-    .addStringOption(option => option.setName("message_url").setDescription("Link to one message in #general-chat or #pokeland-chat").setRequired(true).setMaxLength(500)),
+    .addStringOption(option => option.setName("message_url").setDescription("Link to one message in General, Tips tricks game, or Guide channel").setRequired(true).setMaxLength(500)),
   new SlashCommandBuilder()
     .setName("knowledge-submit")
     .setDescription("Submit a Pokeland guide or build for admin review")
@@ -652,8 +652,8 @@ client.on("interactionCreate", async interaction => {
     await interaction.deferReply({ ephemeral: true });
     try {
       const channel = await client.channels.fetch(parsed.channelId);
-      if (!channel || channel.guildId !== interaction.guildId || !isAllowedReviewChannel(channel.name) || !channel.isTextBased() || !channel.messages) {
-        await interaction.editReply("Only one specific message from #general-chat or #pokeland-chat can be reviewed.");
+      if (!channel || channel.guildId !== interaction.guildId || !isAllowedReviewChannel(channel.id, channel.name) || !channel.isTextBased() || !channel.messages) {
+        await interaction.editReply("Only one specific message from the configured General, Tips tricks game, or Guide channel can be reviewed.");
         return;
       }
 
