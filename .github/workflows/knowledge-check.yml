@@ -5,6 +5,8 @@ on:
     paths:
       - "data/knowledge.json"
       - "src/knowledge.js"
+      - "src/chat-message-review.js"
+      - "scripts/check-chat-message-review.js"
       - "scripts/check-knowledge.js"
       - "index.js"
       - "package.json"
@@ -24,6 +26,7 @@ jobs:
         with:
           node-version: 20
       - run: npm install --no-audit --no-fund
+      - run: npm run chat-review:check
       - run: npm run knowledge:check
       - run: node --check index.js
       - run: node --check src/knowledge.js
