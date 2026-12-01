@@ -14,7 +14,7 @@ function parseDiscordMessageUrl(value) {
   }
 
   if (!["discord.com", "www.discord.com", "ptb.discord.com", "canary.discord.com"].includes(url.hostname)) return null;
-  const match = url.pathname.match(/^\\/channels\\/(\\d{15,25})\\/(\\d{15,25})\\/(\\d{15,25})\\/?$/);
+  const match = url.pathname.match(/^\/channels\/(\d{15,25})\/(\d{15,25})\/(\d{15,25})\/?$/);
   if (!match) return null;
   return { guildId: match[1], channelId: match[2], messageId: match[3] };
 }
