@@ -1,3 +1,5 @@
+const { searchKnowledge, inferGame } = require("./src/knowledge");
+
 const {
   Client,
   GatewayIntentBits,
@@ -68,7 +70,16 @@ const commands = [
   new SlashCommandBuilder()
     .setName("organize-tips")
     .setDescription("Create polished guide categories and copy posts from the configured tips forum")
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+  new SlashCommandBuilder()
+    .setName("knowledge-search")
+    .setDescription("Search verified Pokeland guides and builds")
+    .addStringOption(option => option.setName("query").setDescription("Pokémon, build, gear, team, event, or strategy").setRequired(true).setMaxLength(150))
+    .addStringOption(option => option.setName("game").setDescription("Filter by game").addChoices(
+      { name: "Pokeland Legends", value: "legends" },
+      { name: "Pokeland World", value: "world" },
+      { name: "Shared / Both", value: "shared" }
+    ))
 ].map(command => command.toJSON());
 
 const rest = new REST({ version: "10" }).setToken(token);
@@ -155,7 +166,14 @@ async function requestGemini(messages) {
 async function generateAiReply(context, prompt) {
   const key = getAiConversationKey(context);
   const previous = aiConversations.get(key) || [];
-  const messages = [...previous, { role: "user", content: prompt.slice(0, 2000) }];
+  const matches = searchKnowledge(prompt, { game: inferGame(prompt), limit: 4 });
+  const knowledgeContext = matches.length
+    ? "\n\nVERIFIED POKELAND KNOWLEDGE (use only when relevant; preserve game/version distinctions):\n" + matches.map(item =>
+        `[${item.game.toUpperCase()} | ${item.category} | ${item.title}] ${item.content} Source: ${item.sourceUrl}`
+      ).join("\n\n")
+    : "";
+  const enhancedPrompt = (prompt.slice(0, 2000) + knowledgeContext).slice(0, 7000);
+  const messages = [...previous, { role: "user", content: enhancedPrompt }];
   const providers = [];
   if (process.env.GROQ_API_KEY) providers.push(["Groq", requestGroq]);
   if (process.env.GEMINI_API_KEY) providers.push(["Gemini", requestGemini]);
@@ -592,6 +610,25 @@ client.on("interactionCreate", async interaction => {
       console.error("/organize-tips failed:", error.stack || error.message);
       await interaction.editReply("Couldn't finish organizing the forum. Check that I have Manage Channels, View Channel, Read Message History, Send Messages, Embed Links, and Create Public Threads permissions. Originals were not deleted.");
     }
+    return;
+  }
+
+  if (interaction.commandName === "knowledge-search") {
+    const query = interaction.options.getString("query", true).trim();
+    const game = interaction.options.getString("game") || null;
+    const results = searchKnowledge(query, { game, limit: 5 });
+    if (!results.length) {
+      await interaction.reply({ content: "No verified knowledge found. Try different keywords or check another game filter.", ephemeral: true });
+      return;
+    }
+    const embed = new EmbedBuilder()
+      .setColor(0x42c5f5)
+      .setTitle("📚 Pokeland Knowledge Search")
+      .setDescription(results.map((item, index) =>
+        `**${index + 1}. ${item.title}**\n${item.game === "world" ? "Pokeland World" : item.game === "legends" ? "Pokeland Legends" : "Shared"} · ${item.category}${item.version ? " · " + item.version : ""}\n${item.content.slice(0, 700)}\n[Source](${item.sourceUrl})`
+      ).join("\n\n").slice(0, 4000))
+      .setFooter({ text: "Verified entries only · Check source/version before using" });
+    await interaction.reply({ embeds: [embed], ephemeral: true });
     return;
   }
 
