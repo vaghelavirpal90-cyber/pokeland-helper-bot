@@ -54,9 +54,9 @@ Never commit your bot token to GitHub. Store it only as a secret/environment var
 
 ## Verified knowledge database
 
-The curated database lives in `data/knowledge.json`. Add entries only when you have permission to use the material and can preserve its source. Do not bulk-import Discord history or treat server rules as Discord platform approval for AI training.
+The curated database lives in `data/knowledge.json`. Add entries only when you have permission to use the material and can preserve its source. Raw Discord messages collected by the separate GitHub Actions workflow are stored apart from this curated database and are not automatically treated as verified knowledge.
 
-Each entry must include:
+Each curated entry must include:
 - `id`, `game` (`legends`, `world`, or `shared`), `category`, `title`, `content`
 - `tags` (array), `sourceType`, `sourceUrl`, `status`
 - For `verified` entries, `verifiedAt` in YYYY-MM-DD format
@@ -66,3 +66,15 @@ Use `unverified` or `needs-review` until a human has checked the details and sou
 Run `npm run chat-review:check` to test the single-message link validator. `/review-chat-message` requires the bot to have View Channel and Read Message History in the three approved channels. It fetches only the exact message URL supplied by an admin; it does not search or bulk-read chat history.
 
 Run `npm run knowledge:check` to validate the database, or `npm run knowledge:search -- "Xerneas build"` to search it locally. The database is stored in Git so it persists between temporary GitHub Actions runs.
+
+
+## Discord raw-data collector
+
+The separate **Collect Discord Game Data** GitHub Actions workflow reads message history only from these three configured channels:
+- General: `1556520409267183616`
+- Tips tricks game: `1543303625994928219` (supports forum threads and archived public threads)
+- Guide: `1546169052043546774`
+
+Run it manually from **Actions → Collect Discord Game Data → Run workflow**. It stores source-linked raw messages and attachment URLs in `data/discord-collected-data.json`, then commits changes to the repository. It does not run `index.js`, send messages, reply to members, or modify the curated `data/knowledge.json` database. The collector requires the `DISCORD_TOKEN` and `GUILD_ID` Actions secrets, plus View Channel and Read Message History access to each configured channel. Message Content Intent must be enabled in the Discord Developer Portal.
+
+The first run imports available channel history. Later manual runs fetch messages newer than the saved per-channel or per-thread cursor. Raw messages still require review before conversion into curated AI knowledge.

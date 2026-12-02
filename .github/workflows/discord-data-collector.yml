@@ -1,0 +1,51 @@
+name: Collect Discord Game Data
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: discord-data-collector
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    name: Collect approved Discord channels
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Check collector
+        run: |
+          node --check scripts/discord-collector.js
+          npm run discord:check
+
+      - name: Collect Discord messages
+        run: npm run discord:collect
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          GUILD_ID: ${{ secrets.GUILD_ID }}
+
+      - name: Commit collected data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/discord-collected-data.json
+          if git diff --cached --quiet; then
+            echo "No new Discord data to commit."
+          else
+            git commit -m "Collect Discord game knowledge data"
+            git push
+          fi
